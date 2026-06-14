@@ -76,7 +76,6 @@ Semua pesan dikirim sebagai **frame teks WebSocket** yang berisi satu objek JSON
 - Setiap frame teks WebSocket berisi tepat satu pesan JSON.
 - Field `"type"` dalam objek JSON berfungsi sebagai pembeda pesan.
 - Untuk data biner (unggahan gambar), byte gambar di-**encode base64** dalam payload JSON.
-- Lihat **WEBSOCKET_PROTOCOL_EXTENSION.md** untuk spesifikasi protokol lengkap.
 
 ---
 
