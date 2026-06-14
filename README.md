@@ -214,7 +214,7 @@ sequenceDiagram
 
 ### 6.3 Sinkronisasi Kursor
 
-- Posisi kursor disiarkan dengan **laju terbatas 20 pembaruan/detik** per klien (interval minimum 50 ms).
+- Posisi kursor di-*broadcast* dengan **laju terbatas 20 pembaruan/detik** per klien (interval minimum 50 ms).
 - Pesan kursor **tidak diurutkan** dan **tidak disimpan**. Bersifat stateless fire-and-forget.
 - Setiap pembaruan kursor berisi: nama pengguna, koordinat x, dan y.
 - Server meneruskan pembaruan kursor ke semua klien lain di ruangan tanpa menyimpannya.
