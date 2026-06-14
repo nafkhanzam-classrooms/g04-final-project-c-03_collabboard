@@ -25,9 +25,8 @@ https://youtu.be/0OBAInCHwBc
 
 CollabBoard adalah aplikasi papan tulis kolaboratif secara *real-time* yang memungkinkan beberpa pengguna untuk menggambar, menuliskan pesan, dan melakukan brainstorming secara bersamaan dalam satu kanvas yang sama. Aplikasi ini terinspirasi dari Figma Jam dan Discord Activities Whiteboard yang menyediakan berbagai fitur interaktif, seperti *drawing primitives* berupa pensil, *shape*, *text*, dan *arrow*, pelacakan posisi kursor pengguna secara *real-time*, komunikasi berbasis kursor melalui fitur *chat* antar user, upload gambar, dan mekanisme undo/redo. Seluruh perubahan yang dilakukan pada kanvas akan disinkronisasi secara langsung menggunakan protokol websocket untuk memastikan konsistensi data antar pengguna.
 
-Dalam implementasinya, CollabBoard menerapkan arsitektur client-server terdistribusi dengan beberapa server backend berbasis Python asinkron yang berjalan di belakang Nginx sebagai reverse proxy dan pengatur lalu lintas permintaan. Sisi frontend dikembangkan sebagai aplikasi berbasis web menggunakan HTML5, CSS, dan JavaScript untuk menangani proses rendering dan interaksi pengguna terhadap kanvas. Selain itu, dari sisi pengelolaan data, CollabBoard menggunakan PostgreSQL sebagai DBMS untuk menyimpan data secara permanen dan Redis Pub/Sub sebagai mekanisme komunikasi antar server dalam melakukan sinkronisasi event secara *real-time*, dan digunakan untuk mengelola data sementara (*ephemeral state,* contoh: aktivitas pengguna dan perubahan kanvas yang perlu diforward ke seluruh pengguna yang bergabung ke room yang sama). Selain itu, CollabBoard juga mmenerapkan mekanisme penghapusan otomatis terhadap kanvas yang tidak mengalami aktivitas selama 24 jam untuk mengoptimalkan penggunaan storage. 
+Dalam implementasinya, CollabBoard menerapkan arsitektur client-server terdistribusi dengan beberapa server backend berbasis Python asinkron yang berjalan di belakang Nginx sebagai reverse proxy dan pengatur lalu lintas permintaan. Sisi frontend dikembangkan sebagai aplikasi berbasis web menggunakan HTML5, CSS, dan JavaScript untuk menangani proses rendering dan interaksi pengguna terhadap kanvas. Selain itu, dari sisi pengelolaan data, CollabBoard menggunakan PostgreSQL sebagai DBMS untuk menyimpan data secara permanen dan Redis Pub/Sub sebagai mekanisme komunikasi antar server dalam melakukan sinkronisasi event secara *real-time*, dan digunakan untuk mengelola data sementara (*ephemeral state,* contoh: aktivitas pengguna dan perubahan kanvas yang perlu diforward ke seluruh pengguna yang bergabung ke room yang sama). Selain itu, CollabBoard juga menerapkan mekanisme penghapusan otomatis terhadap kanvas yang tidak mengalami aktivitas selama 24 jam untuk mengoptimalkan penggunaan storage. 
 
-### Screenshot Hasil
 
 ## 2. Arsitektur Tingkat Tinggi
 
@@ -119,7 +118,7 @@ stateDiagram-v2
     Expired --> [*]: Server menghapus data kanvas
 ```
 
-| Event | Perilaku |
+| Event | Aksi |
 |-------|----------|
 | **Buat Ruangan** | Klien mengirim `create_room` dengan nama pengguna. Server membuat `room_id` alfanumerik 6 karakter, membuat state kanvas kosong, dan merespons dengan `room_created` yang berisi room_id. |
 | **Bergabung ke Ruangan** | Klien mengirim `join_room` dengan room_id dan nama pengguna. Server memvalidasi bahwa ruangan ada dan di bawah kapasitas (8 pengguna). Jika berhasil, server mengirimkan snapshot kanvas penuh ke yang bergabung, lalu menyiarkan `user_joined` ke semua pengguna lain. |
@@ -146,7 +145,7 @@ stateDiagram-v2
     Expired --> [*]: Dihapus
 ```
 
-| Event | Perilaku |
+| Event | Aksi |
 |-------|----------|
 | **Operasi Menggambar** | Objek ditambahkan/dimodifikasi di kanvas. Timestamp `last_activity` diperbarui. Kanvas ditandai dirty. |
 | **Penyimpanan Otomatis** | Dipicu setiap **60 detik** jika kanvas dalam keadaan dirty. Menulis `canvas.json` + file gambar ke disk. Menandai kanvas sebagai clean. |
@@ -219,7 +218,7 @@ sequenceDiagram
 - Setiap pembaruan kursor berisi: nama pengguna, koordinat x, dan y.
 - Server meneruskan pembaruan kursor ke semua klien lain di ruangan tanpa menyimpannya.
 
-### 6.4Obrolan Kursor
+### 6.4 Cursor Chat
 
 - Diaktifkan ketika pengguna menekan tombol `/` pada keyboard.
 - Sebuah input teks kecil muncul di dekat kursor pengguna di klien mereka.
@@ -258,14 +257,14 @@ data/
 | `last_saved` | Timestamp ISO 8601 |
 | `total_objects` | Jumlah integer objek di kanvas |
 
-### 7.2Perilaku Penyimpanan Otomatis
+### 7.2 Penyimpanan Otomatis (Autosave)
 
 1. Timer sisi server aktif setiap **60 detik**.
 2. Untuk setiap ruangan aktif dengan `is_dirty = True`, server menserialisasi state kanvas ke `canvas.json` secara atomik (tulis ke `.tmp` lalu rename).
 3. `meta.json` diperbarui dengan timestamp `last_saved` yang baru.
 4. `is_dirty` dikembalikan ke `False`.
 
-### 7.3 Alur Unggah Gambar
+### 7.3 Alur Upload Gambar
 
 1. Klien membaca file (maks 2 MB), mengkodenya dengan base64.
 2. Klien mengirim operasi `add` dengan `obj_type: "image"` dan `image_data` berisi string base64.
@@ -310,7 +309,7 @@ graph LR
     SEND2 --> SERVER
 ```
 
-### 8.2 Tabel Perilaku
+### 8.2 Tabel Aksi
 
 | Aksi | Tumpukan Undo | Tumpukan Redo | Efek Jaringan |
 |------|---------------|---------------|---------------|
@@ -394,9 +393,9 @@ Klien browser bersifat **single-threaded** (event loop JavaScript). Pesan WebSoc
 
 | Anggota | Peran | Kepemilikan Utama |
 |---------|-------|-------------------|
-| **Anggota 1** | Server & DevOps Engineer | Server WebSocket, Room Manager, konfigurasi Nginx, Docker Compose, integrasi Redis |
-| **Anggota 2** | Frontend Engineer | UI Browser (HTML5 Canvas + JS), Canvas Renderer, Tool Manager, Color Picker, Image Handler |
-| **Anggota 3** | Sync & Data Engineer | Sync Engine, persistensi PostgreSQL, Undo/Redo Manager, Cleanup Scheduler, Redis pub/sub |
+| **Muhammad Quthbi Danish Abqori** | Server & DevOps Engineer | Server WebSocket, Room Manager, konfigurasi Nginx, Docker Compose, integrasi Redis |
+| **Muhammad Zaky Zein** | Frontend Engineer | UI Browser (HTML5 Canvas + JS), Canvas Renderer, Tool Manager, Color Picker, Image Handler |
+| **Isabella Sienna Sulisthio** | Sync & Data Engineer | Sync Engine, persistensi PostgreSQL, Undo/Redo Manager, Cleanup Scheduler, Redis pub/sub |
 
 ### 10.2 Tanggung Jawab Bersama
 
@@ -408,9 +407,9 @@ Klien browser bersifat **single-threaded** (event loop JavaScript). Pesan WebSoc
 
 ```mermaid
 graph LR
-    M1["Anggota 1<br/>Server & DevOps"]
-    M2["Anggota 2<br/>Frontend (Browser)"]
-    M3["Anggota 3<br/>Sync & Data"]
+    M1["Muhammad Quthbi Danish Abqori<br/>Server & DevOps"]
+    M2["Muhammad Zaky Zein<br/>Frontend (Browser)"]
+    M3["Isabella Sienna Sulisthio<br/>Sync & Data"]
 
     M1 <-->|"Kontrak pesan WebSocket"| M2
     M1 <-->|"API state ruangan + channel Redis"| M3
@@ -576,3 +575,40 @@ CREATE TYPE mime_type   AS ENUM ('image/png', 'image/jpeg');
 #### 11.3.7. `index.html` & `css/style.css`
 
 Struktur dan Desain Visual Website.
+
+## Screenshot Hasil
+1. Tampilan ketika user mencoba create room:
+
+    ![](img/create.jpeg)
+
+1. Tampilan ketika user mencoba join room:
+
+    ![](img/join.jpeg)
+
+1. Tampilan ketika user masuk pertama kali dalam room:
+
+    ![](img/canvas-new.jpeg)
+
+1. Tools utama dalam CollabBoard:
+
+    ![](img/canvas.jpeg)
+
+1. Fitur add image & selection:
+
+    ![](img/addimage.jpeg)
+
+1. Real time stroke dan cursor streaming:
+
+    ![](img/realtimestroke.jpeg)
+
+1. Fitur cursor chat:
+
+    ![](img/cursorchat.png)
+
+1. Melihat list user yang bergabung pada room yang sama:
+
+    ![](img/listuser.jpeg)
+
+1. Tampilan ketika user mencoba untuk leave room:
+
+    ![](img/leave.png)
