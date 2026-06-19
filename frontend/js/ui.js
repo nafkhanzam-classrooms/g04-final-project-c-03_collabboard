@@ -98,7 +98,7 @@
             executePendingAction();
         } else {
             AppState.username = username;
-            network.connect(firstName, lastName);
+            network.connect(username);
         }
     }
 

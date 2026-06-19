@@ -82,17 +82,13 @@ class ClientState:
     Attributes:
         websocket: The active FastAPI WebSocket instance.
         user_id: UUID v4 assigned during hello handshake.
-        first_name: First name provided by the client.
-        last_name: Last name provided by the client.
-        username: Combined display name (first_name + last_name).
+        username: Display name provided by the client.
         room_id: Current room (None if not in a room).
         state: Current session state in the lifecycle.
     """
 
     websocket: WebSocket
     user_id: str
-    first_name: str
-    last_name: str
     username: str
     room_id: Optional[str] = None
     state: SessionState = field(default=SessionState.IDENTIFIED)
@@ -138,7 +134,7 @@ class ConnectionManager:
 
     # -- Registration ---------------------------------------------------------
 
-    def register(self, websocket: WebSocket, first_name: str, last_name: str) -> ClientState:
+    def register(self, websocket: WebSocket, username: str) -> ClientState:
         """
         Register a new client after a successful hello handshake.
 
@@ -147,8 +143,7 @@ class ConnectionManager:
 
         Args:
             websocket: The WebSocket connection for this client.
-            first_name: Validated first name from the hello message.
-            last_name: Validated last name from the hello message.
+            username: Validated display name from the hello message.
 
         Returns:
             The newly created ``ClientState``.
@@ -157,9 +152,7 @@ class ConnectionManager:
         client = ClientState(
             websocket=websocket,
             user_id=user_id,
-            first_name=first_name,
-            last_name=last_name,
-            username=f"{first_name} {last_name}",
+            username=username,
         )
         self.clients[user_id] = client
         return client

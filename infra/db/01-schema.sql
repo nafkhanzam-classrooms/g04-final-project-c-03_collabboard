@@ -47,15 +47,14 @@ EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 -- ============================================================
 CREATE TABLE IF NOT EXISTS users (
     user_id    UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    first_name VARCHAR(16) NOT NULL,
-    last_name  VARCHAR(15) NOT NULL,
+    username   VARCHAR(32) NOT NULL,
     color_hex  CHAR(7) NOT NULL DEFAULT '#FFFFFF'
                    CHECK (color_hex ~ '^#[0-9A-Fa-f]{6}$'),
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE INDEX IF NOT EXISTS idx_users_last_name
-    ON users (last_name);
+CREATE INDEX IF NOT EXISTS idx_users_username
+    ON users (username);
 
 -- ============================================================
 -- 3.2  rooms
