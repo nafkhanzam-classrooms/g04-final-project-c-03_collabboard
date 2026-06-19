@@ -142,6 +142,7 @@ const DOM = {
     modalTabCreate: document.getElementById('modal-tab-create'),
     modalTabJoin: document.getElementById('modal-tab-join'),
     modalUsername: document.getElementById('modal-username'),
+    modalLastname: document.getElementById('modal-lastname'),
     modalRoomCode: document.getElementById('modal-room-code'),
     modalFieldRoomCode: document.getElementById('modal-field-room-code'),
     modalError: document.getElementById('modal-error'),

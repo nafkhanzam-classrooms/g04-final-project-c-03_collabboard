@@ -29,6 +29,7 @@
 
     function setModalLoading(isLoading) {
         DOM.modalUsername.disabled = isLoading;
+        DOM.modalLastname.disabled = isLoading;
         DOM.modalRoomCode.disabled = isLoading;
         DOM.modalJoinBtn.disabled = isLoading;
         DOM.modalCreateBtn.disabled = isLoading;
@@ -61,14 +62,21 @@
     }
 
     function handleConnect(action) {
-        const username = DOM.modalUsername.value.trim();
+        const firstName = DOM.modalUsername.value.trim();
+        const lastName = DOM.modalLastname.value.trim();
         let roomCode = DOM.modalRoomCode.value.trim().toUpperCase();
 
         clearError();
 
-        if (!username) {
-            showError('Please enter a display name.');
+        if (!firstName) {
+            showError('Please enter your first name.');
             DOM.modalUsername.focus();
+            return;
+        }
+
+        if (!lastName) {
+            showError('Please enter your last name.');
+            DOM.modalLastname.focus();
             return;
         }
 
@@ -77,6 +85,8 @@
             DOM.modalRoomCode.focus();
             return;
         }
+
+        const username = `${firstName} ${lastName}`;
 
         pendingAction = action;
         pendingRoomCode = roomCode;
@@ -88,7 +98,7 @@
             executePendingAction();
         } else {
             AppState.username = username;
-            network.connect(username);
+            network.connect(firstName, lastName);
         }
     }
 

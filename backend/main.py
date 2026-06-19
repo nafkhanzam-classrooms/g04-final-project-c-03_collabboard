@@ -424,23 +424,24 @@ async def websocket_endpoint(websocket: WebSocket):
             return
 
         # -- Handshake successful: register client ----------------------------
-        client = manager.register(websocket, hello.username)
+        client = manager.register(websocket, hello.first_name, hello.last_name)
         user_id = client.user_id
 
         # Insert user into PostgreSQL (Day 2/4 integration)
         try:
             from backend import db
-            await db.upsert_user(client.user_id, client.username)
+            await db.upsert_user(client.user_id, client.first_name, client.last_name)
         except Exception as exc:
             print(f"[{SERVER_ID}] WARNING: Failed to upsert user {client.user_id}: {exc}")
 
         # Create Redis session state (Day 3, M1)
-        # HSET session:{user_id} server_id <id> username <name> room_id ""
+        # HSET session:{user_id} server_id <id> first_name <fn> last_name <ln> room_id ""
         # EXPIRE session:{user_id} 300
         session_ok = await create_session(
             user_id=client.user_id,
             server_id=SERVER_ID,
-            username=client.username,
+            first_name=client.first_name,
+            last_name=client.last_name,
         )
 
         # Build and send hello_ack

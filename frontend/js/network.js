@@ -151,6 +151,12 @@ class NetworkManager extends EventEmitter {
         /** @type {string|null} Username for hello handshake */
         this._username = null;
 
+        /** @type {string|null} First name for hello handshake */
+        this._firstName = null;
+
+        /** @type {string|null} Last name for hello handshake */
+        this._lastName = null;
+
         /** @type {string|null} Assigned by server on hello_ack */
         this._userId = null;
 
@@ -210,17 +216,20 @@ class NetworkManager extends EventEmitter {
     /**
      * Open a WebSocket connection and perform the hello handshake.
      *
-     * @param {string} username — Display name to send in the hello message.
-     * @param {string} [wsUrl]  — Optional override for the WebSocket URL.
-     *                            Defaults to auto-derived from window.location.
+     * @param {string} firstName — First name to send in the hello message.
+     * @param {string} lastName  — Last name to send in the hello message.
+     * @param {string} [wsUrl]   — Optional override for the WebSocket URL.
+     *                             Defaults to auto-derived from window.location.
      */
-    connect(username, wsUrl) {
+    connect(firstName, lastName, wsUrl) {
         if (this._ws && this._ws.readyState <= WebSocket.OPEN) {
             console.warn('[Network] Already connected or connecting. Call disconnect() first.');
             return;
         }
 
-        this._username = username;
+        this._firstName = firstName;
+        this._lastName = lastName;
+        this._username = `${firstName} ${lastName}`;
         this._userInitiatedClose = false;
         this._reconnectAttempt = 0;
 
@@ -338,7 +347,8 @@ class NetworkManager extends EventEmitter {
         // Immediately send the hello handshake
         this.send({
             type: 'hello',
-            username: this._username,
+            first_name: this._firstName,
+            last_name: this._lastName,
         });
     }
 

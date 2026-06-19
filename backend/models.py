@@ -49,22 +49,29 @@ class HelloMessage(BaseModel):
 
     Fields:
         type: Must be the literal string ``"hello"``.
-        username: Non-empty, max 32 chars, printable characters only.
+        first_name: Non-empty, max 16 chars, printable characters only.
+        last_name: Non-empty, max 15 chars, printable characters only.
     """
 
     type: Literal["hello"]
-    username: str = Field(..., min_length=1, max_length=32)
+    first_name: str = Field(..., min_length=1, max_length=16)
+    last_name: str = Field(..., min_length=1, max_length=15)
 
-    @field_validator("username")
+    @field_validator("first_name", "last_name")
     @classmethod
-    def username_must_be_printable(cls, v: str) -> str:
-        """Reject non-printable characters and whitespace-only usernames."""
+    def name_must_be_printable(cls, v: str) -> str:
+        """Reject non-printable characters and whitespace-only names."""
         stripped = v.strip()
         if not stripped:
-            raise ValueError("Username cannot be empty or whitespace-only")
+            raise ValueError("Name cannot be empty or whitespace-only")
         if not stripped.isprintable():
-            raise ValueError("Username must contain only printable characters")
+            raise ValueError("Name must contain only printable characters")
         return stripped
+
+    @property
+    def display_name(self) -> str:
+        """Combined display name for broadcasting and storage."""
+        return f"{self.first_name} {self.last_name}"
 
 
 # ---------------------------------------------------------------------------

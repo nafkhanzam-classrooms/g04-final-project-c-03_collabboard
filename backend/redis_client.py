@@ -22,7 +22,7 @@ Exposes:
     redis_conn        — Module-level ``redis.asyncio.Redis`` instance (None until init).
     init_redis()      — Create the Redis connection (call from lifespan startup).
     close_redis()     — Close the Redis connection (call from lifespan shutdown).
-    create_session()  — HSET session:{user_id} with server_id, username, room_id.
+    create_session()  — HSET session:{user_id} with server_id, first_name, last_name, room_id.
     delete_session()  — DEL session:{user_id}.
     refresh_session_ttl() — EXPIRE session:{user_id} 300.
 
@@ -122,19 +122,21 @@ def _session_key(user_id: str) -> str:
 async def create_session(
     user_id: str,
     server_id: str,
-    username: str,
+    first_name: str,
+    last_name: str,
 ) -> bool:
     """
     Create a Redis session hash for a newly connected user.
 
     Redis command sequence (per DISTRIBUTED_SYSTEM_DESIGN.md §8.1):
-        HSET session:{user_id} server_id <id> username <name> room_id ""
+        HSET session:{user_id} server_id <id> first_name <fn> last_name <ln> room_id ""
         EXPIRE session:{user_id} 300
 
     Args:
         user_id: UUID v4 string assigned during hello handshake.
         server_id: This backend's SERVER_ID (from environment).
-        username: Display name from the hello message.
+        first_name: First name from the hello message.
+        last_name: Last name from the hello message.
 
     Returns:
         True if the session was created successfully, False if Redis
@@ -149,7 +151,8 @@ async def create_session(
             key,
             mapping={
                 "server_id": server_id,
-                "username": username,
+                "first_name": first_name,
+                "last_name": last_name,
                 "room_id": "",
             },
         )
